@@ -1,0 +1,89 @@
+[
+  {
+    "id": "R001",
+    "name": "PowerShell Encoded Command",
+    "technique": "T1059.001",
+    "event_id": 1,
+    "channel": "Microsoft-Windows-Sysmon/Operational",
+    "conditions": {
+      "Image_endswith": "powershell.exe",
+      "CommandLine_contains_any": ["-enc", "-EncodedCommand", "-e "]
+    }
+  },
+  {
+    "id": "R002",
+    "name": "Suspicious Process spawned by Office app",
+    "technique": "T1204.002",
+    "event_id": 1,
+    "channel": "Microsoft-Windows-Sysmon/Operational",
+    "conditions": {
+      "ParentImage_endswith_any": ["winword.exe", "excel.exe", "powerpnt.exe"],
+      "Image_endswith_any": ["cmd.exe", "powershell.exe", "wscript.exe", "mshta.exe"]
+    }
+  },
+  {
+    "id": "R003",
+    "name": "Named Pipe Impersonation (Potato-family pattern)",
+    "technique": "T1134.001",
+    "event_id": 17,
+    "channel": "Microsoft-Windows-Sysmon/Operational",
+    "conditions": {
+      "PipeName_contains_any": ["\\PIPE\\srvsvc", "\\PIPE\\spoolss", "\\PIPE\\epmapper"],
+      "Image_contains": "svchost.exe"
+    }
+  },
+  {
+    "id": "R004",
+    "name": "New Service Creation (persistence)",
+    "technique": "T1543.003",
+    "event_id": 4697,
+    "channel": "Security",
+    "conditions": {}
+  },
+  {
+    "id": "R005",
+    "name": "Successful Logon with Explicit Credentials",
+    "technique": "T1078",
+    "event_id": 4648,
+    "channel": "Security",
+    "conditions": {}
+  },
+  {
+    "id": "R006",
+    "name": "Account Logon Failure (brute force indicator)",
+    "technique": "T1110",
+    "event_id": 4625,
+    "channel": "Security",
+    "conditions": {}
+  },
+  {
+    "id": "R007",
+    "name": "Outbound Network Connection from LOLBin",
+    "technique": "T1105",
+    "event_id": 3,
+    "channel": "Microsoft-Windows-Sysmon/Operational",
+    "conditions": {
+      "Image_endswith_any": ["certutil.exe", "bitsadmin.exe", "mshta.exe", "regsvr32.exe"]
+    }
+  },
+  {
+    "id": "R008",
+    "name": "Registry Run Key Modification (persistence)",
+    "technique": "T1547.001",
+    "event_id": 13,
+    "channel": "Microsoft-Windows-Sysmon/Operational",
+    "conditions": {
+      "TargetObject_contains_any": ["\\CurrentVersion\\Run", "\\CurrentVersion\\RunOnce"]
+    }
+  },
+  {
+    "id": "R009",
+    "name": "PowerShell ScriptBlock Logging - Suspicious Keywords",
+    "technique": "T1059.001",
+    "event_id": 4104,
+    "channel": "Microsoft-Windows-PowerShell/Operational",
+    "conditions": {
+      "ScriptBlockText_contains_any": ["Invoke-Mimikatz", "DownloadString", "IEX ("]
+    }
+  }
+]
