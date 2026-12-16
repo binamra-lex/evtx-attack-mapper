@@ -1,3 +1,7 @@
+
+<img width="1672" height="941" alt="EVTX Mapper Cybersecurity Dashboard" src="https://github.com/user-attachments/assets/a4cc9ea0-f0ee-4a08-996c-69f34e739629" />
+
+
 # evtx-attack-mapper
 
 Parses Windows Event Log (`.evtx`) files, matches events against a set of
