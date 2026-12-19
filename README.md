@@ -1,3 +1,10 @@
+
+
+https://github.com/user-attachments/assets/03f730c8-618a-4a1d-a40b-99418fca7ba1
+
+
+
+
 # evtx-attack-mapper
 
 Parses Windows Event Log (`.evtx`) files, matches events against detection rules, and maps the hits to **MITRE ATT&CK** techniques — producing a heatmap layer you can load into [ATT&CK Navigator](https://mitre-attack.github.io/attack-navigator/).
@@ -13,10 +20,10 @@ pip install -r requirements.txt
 ### Live dashboard mode
 
 ```bash
-python run.py                      # replay mode, http://127.0.0.1:5000
-python run.py --tick 3 --batch 40  # faster replay
-python run.py --fresh              # wipe old detections first
-python run.py --source live        # Windows only, run as Administrator
+python run.py                     
+python run.py --tick 3 --batch 40  
+python run.py --fresh              
+python run.py --source live        
 ```
 
 Replays recorded attack logs from `data/events/`, matches them against `rules/sample_rules.json` (hot-reloads on edit), and serves live results to a dashboard — Dashboard, Mappings, Detections, Reports, Settings, About.
