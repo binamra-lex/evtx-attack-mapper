@@ -1,0 +1,227 @@
+[
+  {
+    "id": "automatedtestingtools_malware_sideloading_uacbypass_rundll32_injection_c2",
+    "tactic": "AutomatedTestingTools",
+    "name": "Malware / sideloading_uacbypass_rundll32_injection_c2",
+    "source": "AutomatedTestingTools/Malware/sideloading_uacbypass_rundll32_injection_c2.evtx",
+    "events": 18,
+    "skipped": 0,
+    "file": "events/automatedtestingtools_malware_sideloading_uacbypass_rundll32_injection_c2.jsonl"
+  },
+  {
+    "id": "automatedtestingtools_panache_sysmon_vs_edrtestingscript",
+    "tactic": "AutomatedTestingTools",
+    "name": "panache_sysmon_vs_EDRTestingScript",
+    "source": "AutomatedTestingTools/panache_sysmon_vs_EDRTestingScript.evtx",
+    "events": 122,
+    "skipped": 0,
+    "file": "events/automatedtestingtools_panache_sysmon_vs_edrtestingscript.jsonl"
+  },
+  {
+    "id": "command_and_control_de_sysmon_3_rdp_tun",
+    "tactic": "Command and Control",
+    "name": "DE_sysmon-3-rdp-tun",
+    "source": "Command and Control/DE_sysmon-3-rdp-tun.evtx",
+    "events": 73,
+    "skipped": 0,
+    "file": "events/command_and_control_de_sysmon_3_rdp_tun.jsonl"
+  },
+  {
+    "id": "credential_access_ca_4624_4625_logontype2_logonproc_chrome",
+    "tactic": "Credential Access",
+    "name": "CA_4624_4625_LogonType2_LogonProc_chrome",
+    "source": "Credential Access/CA_4624_4625_LogonType2_LogonProc_chrome.evtx",
+    "events": 4,
+    "skipped": 0,
+    "file": "events/credential_access_ca_4624_4625_logontype2_logonproc_chrome.jsonl"
+  },
+  {
+    "id": "credential_access_sysmon_10_lsass_mimikatz_sekurlsa_logonpasswords",
+    "tactic": "Credential Access",
+    "name": "sysmon_10_lsass_mimikatz_sekurlsa_logonpasswords",
+    "source": "Credential Access/sysmon_10_lsass_mimikatz_sekurlsa_logonpasswords.evtx",
+    "events": 1,
+    "skipped": 0,
+    "file": "events/credential_access_sysmon_10_lsass_mimikatz_sekurlsa_logonpasswords.jsonl"
+  },
+  {
+    "id": "defense_evasion_faxhell_sysmon_7_1_18_3_bindshell_dllhijack",
+    "tactic": "Defense Evasion",
+    "name": "faxhell_sysmon_7_1_18_3_bindshell_dllhijack",
+    "source": "Defense Evasion/faxhell_sysmon_7_1_18_3_bindshell_dllhijack.evtx",
+    "events": 10,
+    "skipped": 0,
+    "file": "events/defense_evasion_faxhell_sysmon_7_1_18_3_bindshell_dllhijack.jsonl"
+  },
+  {
+    "id": "discovery_discovery_psloggedon",
+    "tactic": "Discovery",
+    "name": "discovery_psloggedon",
+    "source": "Discovery/discovery_psloggedon.evtx",
+    "events": 4,
+    "skipped": 0,
+    "file": "events/discovery_discovery_psloggedon.jsonl"
+  },
+  {
+    "id": "execution_windows_bits_4_59_60_lolbas_desktopimgdownldr",
+    "tactic": "Execution",
+    "name": "windows_bits_4_59_60_lolbas desktopimgdownldr",
+    "source": "Execution/windows_bits_4_59_60_lolbas desktopimgdownldr.evtx",
+    "events": 5,
+    "skipped": 0,
+    "file": "events/execution_windows_bits_4_59_60_lolbas_desktopimgdownldr.jsonl"
+  },
+  {
+    "id": "lateral_movement_lm_scheduledtask_atsvc_target_host",
+    "tactic": "Lateral Movement",
+    "name": "LM_ScheduledTask_ATSVC_target_host",
+    "source": "Lateral Movement/LM_ScheduledTask_ATSVC_target_host.evtx",
+    "events": 34,
+    "skipped": 0,
+    "file": "events/lateral_movement_lm_scheduledtask_atsvc_target_host.jsonl"
+  },
+  {
+    "id": "lateral_movement_lm_sysmon_3_12_13_1_sharprdp",
+    "tactic": "Lateral Movement",
+    "name": "LM_sysmon_3_12_13_1_SharpRDP",
+    "source": "Lateral Movement/LM_sysmon_3_12_13_1_SharpRDP.evtx",
+    "events": 38,
+    "skipped": 0,
+    "file": "events/lateral_movement_lm_sysmon_3_12_13_1_sharprdp.jsonl"
+  },
+  {
+    "id": "lateral_movement_dfir_rdpsharp_target_rdpcorets_168_68_131",
+    "tactic": "Lateral Movement",
+    "name": "dfir_rdpsharp_target_RdpCoreTs_168_68_131",
+    "source": "Lateral Movement/dfir_rdpsharp_target_RdpCoreTs_168_68_131.evtx",
+    "events": 40,
+    "skipped": 0,
+    "file": "events/lateral_movement_dfir_rdpsharp_target_rdpcorets_168_68_131.jsonl"
+  },
+  {
+    "id": "persistence_evasion_persis_hidden_run_keyvalue_sysmon_13",
+    "tactic": "Persistence",
+    "name": "evasion_persis_hidden_run_keyvalue_sysmon_13",
+    "source": "Persistence/evasion_persis_hidden_run_keyvalue_sysmon_13.evtx",
+    "events": 1,
+    "skipped": 0,
+    "file": "events/persistence_evasion_persis_hidden_run_keyvalue_sysmon_13.jsonl"
+  },
+  {
+    "id": "persistence_persistence_hidden_local_account_sysmon",
+    "tactic": "Persistence",
+    "name": "persistence_hidden_local_account_sysmon",
+    "source": "Persistence/persistence_hidden_local_account_sysmon.evtx",
+    "events": 1,
+    "skipped": 0,
+    "file": "events/persistence_persistence_hidden_local_account_sysmon.jsonl"
+  },
+  {
+    "id": "privilege_escalation_4624_lt3_anonymouslogon_localhost_juicypotato",
+    "tactic": "Privilege Escalation",
+    "name": "4624 LT3 AnonymousLogon Localhost - JuicyPotato",
+    "source": "Privilege Escalation/4624 LT3 AnonymousLogon Localhost - JuicyPotato.evtx",
+    "events": 3,
+    "skipped": 0,
+    "file": "events/privilege_escalation_4624_lt3_anonymouslogon_localhost_juicypotato.jsonl"
+  },
+  {
+    "id": "privilege_escalation_roguewinrm",
+    "tactic": "Privilege Escalation",
+    "name": "RogueWinRM",
+    "source": "Privilege Escalation/RogueWinRM.evtx",
+    "events": 7,
+    "skipped": 0,
+    "file": "events/privilege_escalation_roguewinrm.jsonl"
+  },
+  {
+    "id": "privilege_escalation_runas_4624_4648_webshell_createprocessasusera",
+    "tactic": "Privilege Escalation",
+    "name": "Runas_4624_4648_Webshell_CreateProcessAsUserA",
+    "source": "Privilege Escalation/Runas_4624_4648_Webshell_CreateProcessAsUserA.evtx",
+    "events": 3,
+    "skipped": 0,
+    "file": "events/privilege_escalation_runas_4624_4648_webshell_createprocessasusera.jsonl"
+  },
+  {
+    "id": "privilege_escalation_sysmon_13_1_uacbypass_sdcltbypass",
+    "tactic": "Privilege Escalation",
+    "name": "Sysmon_13_1_UACBypass_SDCLTBypass",
+    "source": "Privilege Escalation/Sysmon_13_1_UACBypass_SDCLTBypass.evtx",
+    "events": 5,
+    "skipped": 0,
+    "file": "events/privilege_escalation_sysmon_13_1_uacbypass_sdcltbypass.jsonl"
+  },
+  {
+    "id": "privilege_escalation_sysmon_13_1_uac_bypass_eventvwrbypass",
+    "tactic": "Privilege Escalation",
+    "name": "Sysmon_13_1_UAC_Bypass_EventVwrBypass",
+    "source": "Privilege Escalation/Sysmon_13_1_UAC_Bypass_EventVwrBypass.evtx",
+    "events": 6,
+    "skipped": 0,
+    "file": "events/privilege_escalation_sysmon_13_1_uac_bypass_eventvwrbypass.jsonl"
+  },
+  {
+    "id": "privilege_escalation_privesc_roguepotato_sysmon_17_18",
+    "tactic": "Privilege Escalation",
+    "name": "privesc_roguepotato_sysmon_17_18",
+    "source": "Privilege Escalation/privesc_roguepotato_sysmon_17_18.evtx",
+    "events": 6,
+    "skipped": 0,
+    "file": "events/privilege_escalation_privesc_roguepotato_sysmon_17_18.jsonl"
+  },
+  {
+    "id": "privilege_escalation_privesc_seimpersonate_tosys_spoolsv_sysmon_17_18",
+    "tactic": "Privilege Escalation",
+    "name": "privesc_seimpersonate_tosys_spoolsv_sysmon_17_18",
+    "source": "Privilege Escalation/privesc_seimpersonate_tosys_spoolsv_sysmon_17_18.evtx",
+    "events": 7,
+    "skipped": 0,
+    "file": "events/privilege_escalation_privesc_seimpersonate_tosys_spoolsv_sysmon_17_18.jsonl"
+  },
+  {
+    "id": "privilege_escalation_sysmon_13_1_compmgmtlauncheruacbypass",
+    "tactic": "Privilege Escalation",
+    "name": "sysmon_13_1_compmgmtlauncherUACBypass",
+    "source": "Privilege Escalation/sysmon_13_1_compmgmtlauncherUACBypass.evtx",
+    "events": 4,
+    "skipped": 0,
+    "file": "events/privilege_escalation_sysmon_13_1_compmgmtlauncheruacbypass.jsonl"
+  },
+  {
+    "id": "privilege_escalation_sysmon_1_11_exec_as_system_via_schedtask",
+    "tactic": "Privilege Escalation",
+    "name": "sysmon_1_11_exec_as_system_via_schedtask",
+    "source": "Privilege Escalation/sysmon_1_11_exec_as_system_via_schedtask.evtx",
+    "events": 6,
+    "skipped": 0,
+    "file": "events/privilege_escalation_sysmon_1_11_exec_as_system_via_schedtask.jsonl"
+  },
+  {
+    "id": "privilege_escalation_sysmon_1_13_11_cmstp_ini_uacbypass",
+    "tactic": "Privilege Escalation",
+    "name": "sysmon_1_13_11_cmstp_ini_uacbypass",
+    "source": "Privilege Escalation/sysmon_1_13_11_cmstp_ini_uacbypass.evtx",
+    "events": 5,
+    "skipped": 0,
+    "file": "events/privilege_escalation_sysmon_1_13_11_cmstp_ini_uacbypass.jsonl"
+  },
+  {
+    "id": "privilege_escalation_sysmon_1_13_uacbypass_apppath_control",
+    "tactic": "Privilege Escalation",
+    "name": "sysmon_1_13_UACBypass_AppPath_Control",
+    "source": "Privilege Escalation/sysmon_1_13_UACBypass_AppPath_Control.evtx",
+    "events": 3,
+    "skipped": 0,
+    "file": "events/privilege_escalation_sysmon_1_13_uacbypass_apppath_control.jsonl"
+  },
+  {
+    "id": "uploaded_sample_logon_failures",
+    "tactic": "Uploaded",
+    "name": "sample_logon_failures",
+    "source": "sample_logon_failures.evtx",
+    "events": 4,
+    "skipped": 0,
+    "file": "events/uploaded_sample_logon_failures.jsonl"
+  }
+]

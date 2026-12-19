@@ -1,89 +1,307 @@
 [
   {
     "id": "R001",
-    "name": "PowerShell Encoded Command",
+    "name": "PowerShell encoded / hidden / download command",
     "technique": "T1059.001",
+    "technique_name": "PowerShell",
+    "tactic": "Execution",
+    "severity": "high",
     "event_id": 1,
     "channel": "Microsoft-Windows-Sysmon/Operational",
     "conditions": {
       "Image_endswith": "powershell.exe",
-      "CommandLine_contains_any": ["-enc", "-EncodedCommand", "-e "]
+      "CommandLine_contains_any": [
+        "-enc",
+        "-nop",
+        "bypass",
+        "downloadstring",
+        "iex"
+      ]
     }
   },
   {
     "id": "R002",
-    "name": "Suspicious Process spawned by Office app",
+    "name": "Suspicious process spawned by Office app",
     "technique": "T1204.002",
+    "technique_name": "Malicious File",
+    "tactic": "Execution",
+    "severity": "high",
     "event_id": 1,
     "channel": "Microsoft-Windows-Sysmon/Operational",
     "conditions": {
-      "ParentImage_endswith_any": ["winword.exe", "excel.exe", "powerpnt.exe"],
-      "Image_endswith_any": ["cmd.exe", "powershell.exe", "wscript.exe", "mshta.exe"]
-    }
-  },
-  {
-    "id": "R003",
-    "name": "Named Pipe Impersonation (Potato-family pattern)",
-    "technique": "T1134.001",
-    "event_id": 17,
-    "channel": "Microsoft-Windows-Sysmon/Operational",
-    "conditions": {
-      "PipeName_contains_any": ["\\PIPE\\srvsvc", "\\PIPE\\spoolss", "\\PIPE\\epmapper"],
-      "Image_contains": "svchost.exe"
+      "ParentImage_endswith_any": [
+        "winword.exe",
+        "excel.exe",
+        "powerpnt.exe"
+      ],
+      "Image_endswith_any": [
+        "cmd.exe",
+        "powershell.exe",
+        "wscript.exe",
+        "mshta.exe"
+      ]
     }
   },
   {
     "id": "R004",
-    "name": "New Service Creation (persistence)",
+    "name": "New service installed",
     "technique": "T1543.003",
+    "technique_name": "Windows Service",
+    "tactic": "Persistence",
+    "severity": "medium",
     "event_id": 4697,
     "channel": "Security",
     "conditions": {}
   },
   {
-    "id": "R005",
-    "name": "Successful Logon with Explicit Credentials",
-    "technique": "T1078",
-    "event_id": 4648,
-    "channel": "Security",
-    "conditions": {}
-  },
-  {
     "id": "R006",
-    "name": "Account Logon Failure (brute force indicator)",
+    "name": "Account logon failure",
     "technique": "T1110",
+    "technique_name": "Brute Force",
+    "tactic": "Credential Access",
+    "severity": "low",
     "event_id": 4625,
     "channel": "Security",
     "conditions": {}
   },
   {
     "id": "R007",
-    "name": "Outbound Network Connection from LOLBin",
+    "name": "Network connection from LOLBin",
     "technique": "T1105",
+    "technique_name": "Ingress Tool Transfer",
+    "tactic": "Command and Control",
+    "severity": "high",
     "event_id": 3,
     "channel": "Microsoft-Windows-Sysmon/Operational",
     "conditions": {
-      "Image_endswith_any": ["certutil.exe", "bitsadmin.exe", "mshta.exe", "regsvr32.exe"]
+      "Image_endswith_any": [
+        "certutil.exe",
+        "bitsadmin.exe",
+        "mshta.exe",
+        "regsvr32.exe",
+        "rundll32.exe",
+        "wmic.exe"
+      ]
     }
   },
   {
     "id": "R008",
-    "name": "Registry Run Key Modification (persistence)",
+    "name": "Registry Run key modified",
     "technique": "T1547.001",
+    "technique_name": "Registry Run Keys",
+    "tactic": "Persistence",
+    "severity": "medium",
     "event_id": 13,
     "channel": "Microsoft-Windows-Sysmon/Operational",
     "conditions": {
-      "TargetObject_contains_any": ["\\CurrentVersion\\Run", "\\CurrentVersion\\RunOnce"]
+      "TargetObject_contains_any": [
+        "\\CurrentVersion\\Run",
+        "\\CurrentVersion\\RunOnce"
+      ]
     }
   },
   {
-    "id": "R009",
-    "name": "PowerShell ScriptBlock Logging - Suspicious Keywords",
-    "technique": "T1059.001",
-    "event_id": 4104,
-    "channel": "Microsoft-Windows-PowerShell/Operational",
+    "id": "R010",
+    "name": "LSASS process access (credential dumping)",
+    "technique": "T1003.001",
+    "technique_name": "LSASS Memory",
+    "tactic": "Credential Access",
+    "severity": "critical",
+    "event_id": 10,
+    "channel": "Microsoft-Windows-Sysmon/Operational",
     "conditions": {
-      "ScriptBlockText_contains_any": ["Invoke-Mimikatz", "DownloadString", "IEX ("]
+      "TargetImage_endswith": "lsass.exe",
+      "GrantedAccess_contains_any": [
+        "1fffff",
+        "1410",
+        "1010",
+        "143a",
+        "1438"
+      ]
     }
+  },
+  {
+    "id": "R011",
+    "name": "Remote thread created in another process",
+    "technique": "T1055",
+    "technique_name": "Process Injection",
+    "tactic": "Defense Evasion",
+    "severity": "high",
+    "event_id": 8,
+    "channel": "Microsoft-Windows-Sysmon/Operational",
+    "conditions": {}
+  },
+  {
+    "id": "R012",
+    "name": "Scripting DLL loaded (regsvr32 / .sct)",
+    "technique": "T1218.010",
+    "technique_name": "Regsvr32",
+    "tactic": "Defense Evasion",
+    "severity": "medium",
+    "event_id": 7,
+    "channel": "Microsoft-Windows-Sysmon/Operational",
+    "conditions": {
+      "ImageLoaded_endswith": "scrobj.dll"
+    }
+  },
+  {
+    "id": "R013",
+    "name": "Admin share ADMIN$ accessed remotely",
+    "technique": "T1021.002",
+    "technique_name": "SMB/Admin Shares",
+    "tactic": "Lateral Movement",
+    "severity": "high",
+    "event_id": 5145,
+    "channel": "Security",
+    "conditions": {
+      "ShareName_contains": "ADMIN$"
+    }
+  },
+  {
+    "id": "R014",
+    "name": "SAM registry hive touched",
+    "technique": "T1003.002",
+    "technique_name": "Security Account Manager",
+    "tactic": "Credential Access",
+    "severity": "high",
+    "event_id": 13,
+    "channel": "Microsoft-Windows-Sysmon/Operational",
+    "conditions": {
+      "TargetObject_contains": "\\SAM\\SAM"
+    }
+  },
+  {
+    "id": "R015",
+    "name": "Security audit log cleared",
+    "technique": "T1070.001",
+    "technique_name": "Clear Event Logs",
+    "tactic": "Defense Evasion",
+    "severity": "high",
+    "event_id": 1102,
+    "channel": "Security",
+    "conditions": {}
+  },
+  {
+    "id": "R016",
+    "name": "Suspicious named pipe (PsExec / Potato tools)",
+    "technique": "T1569.002",
+    "technique_name": "Service Execution",
+    "tactic": "Execution",
+    "severity": "high",
+    "event_ids": [
+      17,
+      18
+    ],
+    "channel": "Microsoft-Windows-Sysmon/Operational",
+    "conditions": {
+      "PipeName_contains_any": [
+        "PSEXESVC",
+        "RoguePotato",
+        "pipey"
+      ]
+    }
+  },
+  {
+    "id": "R017",
+    "name": "whoami discovery",
+    "technique": "T1033",
+    "technique_name": "System Owner/User Discovery",
+    "tactic": "Discovery",
+    "severity": "low",
+    "event_id": 1,
+    "channel": "Microsoft-Windows-Sysmon/Operational",
+    "conditions": {
+      "Image_endswith": "whoami.exe"
+    }
+  },
+  {
+    "id": "R018",
+    "name": "Scheduled task created",
+    "technique": "T1053.005",
+    "technique_name": "Scheduled Task",
+    "tactic": "Persistence",
+    "severity": "medium",
+    "event_id": 1,
+    "channel": "Microsoft-Windows-Sysmon/Operational",
+    "conditions": {
+      "Image_endswith": "schtasks.exe",
+      "CommandLine_contains": "/create"
+    }
+  },
+  {
+    "id": "R019",
+    "name": "BITS job via bitsadmin",
+    "technique": "T1197",
+    "technique_name": "BITS Jobs",
+    "tactic": "Defense Evasion",
+    "severity": "medium",
+    "event_id": 1,
+    "channel": "Microsoft-Windows-Sysmon/Operational",
+    "conditions": {
+      "Image_endswith": "bitsadmin.exe"
+    }
+  },
+  {
+    "id": "R020",
+    "name": "UAC bypass binary executed",
+    "technique": "T1548.002",
+    "technique_name": "Bypass UAC",
+    "tactic": "Privilege Escalation",
+    "severity": "high",
+    "event_id": 1,
+    "channel": "Microsoft-Windows-Sysmon/Operational",
+    "conditions": {
+      "CommandLine_contains_any": [
+        "eventvwr",
+        "fodhelper",
+        "sdclt",
+        "cmstp"
+      ]
+    }
+  },
+  {
+    "id": "R021",
+    "name": "Registry hive saved with reg.exe",
+    "technique": "T1003.002",
+    "technique_name": "Security Account Manager",
+    "tactic": "Credential Access",
+    "severity": "high",
+    "event_id": 1,
+    "channel": "Microsoft-Windows-Sysmon/Operational",
+    "conditions": {
+      "Image_endswith": "reg.exe",
+      "CommandLine_contains": " save "
+    }
+  },
+  {
+    "id": "R022",
+    "name": "rundll32 proxy execution",
+    "technique": "T1218.011",
+    "technique_name": "Rundll32",
+    "tactic": "Defense Evasion",
+    "severity": "medium",
+    "event_id": 1,
+    "channel": "Microsoft-Windows-Sysmon/Operational",
+    "conditions": {
+      "Image_endswith": "rundll32.exe",
+      "CommandLine_contains_any": [
+        "javascript:",
+        "scrobj",
+        "comsvcs",
+        "minidump",
+        ".sct"
+      ]
+    }
+  },
+  {
+    "id": "R024",
+    "name": "BITS transfer job created",
+    "technique": "T1197",
+    "technique_name": "BITS Jobs",
+    "tactic": "Defense Evasion",
+    "severity": "low",
+    "event_id": 3,
+    "channel": "Microsoft-Windows-Bits-Client/Operational",
+    "conditions": {}
   }
 ]

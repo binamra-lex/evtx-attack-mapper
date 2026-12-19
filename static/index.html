@@ -1,0 +1,515 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EVTX Mapper</title>
+<style>
+:root{
+  --bg1:#b0d6f3; --bg2:#7db3e3; --bg3:#4f8ccf; --haze:#2f78e0;
+  --win:rgba(46,100,198,.30); --side:rgba(34,86,186,.42);
+  --card1:rgba(54,128,242,.24); --card2:rgba(2,26,124,.60);
+  --stroke:rgba(190,225,255,.38); --hi:rgba(255,255,255,.30); --line:rgba(190,225,255,.16);
+  --txt:#fff; --txt2:rgba(238,247,255,.82); --txt3:rgba(214,234,255,.64);
+  --acc:#2f8bff; --acc2:#6cc3ff; --cyan:#5fd7ff;
+  --glow:0 0 60px rgba(30,110,255,.46); --bloom:1; --inner:rgba(6,40,150,.55);
+  --crit:#ff3b4d; --high:#ff5c7a; --med:#f2b84b; --low:#3aa0ff;
+  color-scheme:dark;
+}
+:root[data-theme="night"]{
+  --bg1:#0b1d52; --bg2:#071340; --bg3:#040b2c; --haze:#1b4fc4;
+  --win:rgba(30,72,176,.18); --side:rgba(18,48,140,.40);
+  --card1:rgba(44,104,236,.22); --card2:rgba(4,26,104,.56);
+  --stroke:rgba(130,184,255,.26); --line:rgba(140,190,255,.14); --inner:rgba(3,22,92,.7); --bloom:.92;
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{font:14px/1.45 "Segoe UI Variable Text","Segoe UI Variable","Segoe UI",system-ui,-apple-system,Arial,sans-serif;color:var(--txt);-webkit-font-smoothing:antialiased;
+  background:radial-gradient(1000px 700px at 56% 38%,var(--haze),transparent 72%),linear-gradient(180deg,var(--bg1),var(--bg2) 55%,var(--bg3));background-attachment:fixed;overflow-x:hidden}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--cyan);outline-offset:2px;border-radius:10px}
+svg{display:block}
+
+#bloom{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;opacity:var(--bloom)}
+#bloom .spin{transform-origin:900px 440px;animation:drift 200s linear infinite}
+@keyframes drift{to{transform:rotate(360deg)}}
+
+/* ------------ the app window ------------ */
+:root{--m:clamp(10px,2.2vw,36px)}
+.win{position:relative;z-index:1;margin:var(--m);border-radius:34px;display:grid;grid-template-columns:224px minmax(0,1fr);min-height:calc(100vh - 2*var(--m));
+  background:var(--win);border:1px solid var(--stroke);backdrop-filter:blur(5px) saturate(1.6);-webkit-backdrop-filter:blur(5px) saturate(1.6);
+  box-shadow:0 34px 90px rgba(4,28,120,.38),inset 0 1px 0 rgba(255,255,255,.4)}
+.side{display:flex;flex-direction:column;padding:28px 14px 18px;border-radius:34px 0 0 34px;background:var(--side);border-right:1px solid var(--stroke);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.25)}
+.brand{padding:4px 10px 22px}
+.logo{width:58px;height:58px;display:grid;grid-template-columns:1fr 1fr;gap:3px;margin-bottom:14px;filter:drop-shadow(0 0 14px rgba(60,150,255,.8))}
+.logo i{background:linear-gradient(145deg,#6cc3ff,#1565f0);border-radius:4px}
+.logo i:nth-child(1){border-top-left-radius:13px}.logo i:nth-child(2){border-top-right-radius:13px}.logo i:nth-child(3){border-bottom-left-radius:13px}.logo i:nth-child(4){border-bottom-right-radius:13px}
+.brand b{display:block;font-size:21px;font-weight:600;letter-spacing:-.01em}.brand span{font-size:15px;color:var(--txt2)}
+nav{display:grid;gap:4px;margin-top:6px}
+nav button{display:flex;align-items:center;gap:15px;border:0;background:transparent;padding:13px 14px;border-radius:12px;font-size:16px;color:var(--txt2);text-align:left;position:relative;transition:background .2s}
+nav button svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+nav button:hover{background:rgba(255,255,255,.10)}
+nav button[aria-current="page"]{background:linear-gradient(90deg,rgba(80,170,255,.46),rgba(80,170,255,.2));color:#fff;font-weight:600;box-shadow:inset 0 0 0 1px rgba(255,255,255,.12),0 0 24px rgba(50,140,255,.3)}
+nav button[aria-current="page"]::before{content:"";position:absolute;left:-14px;top:0;bottom:0;width:4px;border-radius:0 4px 4px 0;background:#4aa8ff;box-shadow:0 0 12px #4aa8ff}
+.sp{flex:1}
+.sys{padding:14px 16px;border-radius:16px;background:rgba(255,255,255,.10);border:1px solid var(--line);font-size:14px}
+.sys .r{display:flex;align-items:center;gap:10px;font-weight:500}.sys small{display:block;margin-top:6px;color:var(--txt3);font-size:12.5px}
+.dot{width:12px;height:12px;border-radius:50%;background:#3fdc78;box-shadow:0 0 12px #3fdc78;flex:none}
+.dot.warn{background:#f2b84b;box-shadow:0 0 12px #f2b84b}.dot.bad{background:#ff5c7a;box-shadow:0 0 12px #ff5c7a}
+
+.main{padding:20px 32px 26px;min-width:0}
+.head{display:flex;justify-content:space-between;gap:20px;align-items:flex-start;margin-bottom:16px}
+.head h1{margin:2px 0 4px;font-size:clamp(28px,3vw,38px);font-weight:600;letter-spacing:-.025em;line-height:1.1}
+.head p{margin:0;color:var(--txt2);font-size:16px}
+.head-r{display:grid;justify-items:end;gap:14px}
+.chrome{display:flex;gap:6px}
+.chrome button,.circ{border:0;background:transparent;width:40px;height:34px;border-radius:9px;display:grid;place-items:center;color:var(--txt)}
+.chrome button:hover{background:rgba(255,255,255,.16)}
+.chrome svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+.who{display:flex;gap:16px;align-items:center}
+.circ{width:42px;height:42px;border-radius:50%;background:transparent}
+.circ svg{width:30px;height:30px;fill:none;stroke:#fff;stroke-width:1.7;stroke-linecap:round;filter:drop-shadow(0 0 8px rgba(255,255,255,.6))}
+.avatar{width:42px;height:42px;border-radius:50%;background:linear-gradient(180deg,#e9f4ff,#b6d6f5);border:0;display:grid;place-items:center;box-shadow:0 0 18px rgba(150,210,255,.55)}
+.avatar svg{width:26px;height:26px;fill:#3f78bd}
+
+.page{display:none}.page.on{display:grid;gap:16px}
+.card{border-radius:24px;padding:18px 22px;background:linear-gradient(180deg,var(--card1),var(--card2));border:1px solid var(--stroke);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.3),var(--glow);backdrop-filter:blur(9px) saturate(1.6);-webkit-backdrop-filter:blur(9px) saturate(1.6);min-width:0}
+.ct{display:flex;align-items:center;gap:11px;font-size:19px;font-weight:600;margin:0 0 12px;letter-spacing:-.01em}
+.ct svg{width:23px;height:23px;fill:none;stroke:var(--acc2);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 7px rgba(90,180,255,.8))}
+.sub{color:var(--txt2);margin:-8px 0 16px;font-size:14px}
+
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.kpi{display:flex;align-items:center;gap:16px;padding:15px 22px;border-radius:22px;position:relative;background:linear-gradient(180deg,var(--card1),var(--card2));border:1px solid var(--stroke);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),var(--glow);backdrop-filter:blur(9px) saturate(1.6);min-width:0}
+.kpi .ico{width:50px;height:50px;flex:none;filter:drop-shadow(0 0 12px rgba(90,180,255,.65))}
+.kpi .v{flex:1;min-width:0}.kpi b{display:block;font-size:31px;line-height:1.05;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums;text-shadow:0 0 22px rgba(130,205,255,.45)}
+.kpi .v span{color:var(--txt2);font-size:15px;white-space:nowrap}
+.dl{align-self:flex-end;font-size:14px;font-weight:600;color:var(--cyan);white-space:nowrap;display:flex;align-items:center;gap:6px;padding-bottom:2px}
+.dl.red{color:#ff7d9c}.dl.dim{color:var(--txt3);font-weight:500}
+.dl i{width:8px;height:8px;border-radius:50%;background:#3fdc78;box-shadow:0 0 8px #3fdc78}.dl i.p{background:#f2b84b;box-shadow:0 0 8px #f2b84b}
+
+.row2{display:grid;grid-template-columns:minmax(0,.95fr) minmax(0,1.5fr);gap:16px}
+.row3{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px}
+.donut{display:flex;align-items:center;gap:24px;flex-wrap:wrap;justify-content:center}#donut{flex:none;line-height:0}
+.donut svg{width:176px;height:176px;flex:none;display:block;filter:drop-shadow(0 0 16px rgba(60,150,255,.55))}
+.legend{display:grid;gap:15px;flex:1;min-width:190px}
+.legend div{display:flex;align-items:center;gap:11px;font-size:15.5px}
+.legend i{width:17px;height:17px;border-radius:50%;flex:none;box-shadow:0 0 12px currentColor}
+.legend em{margin-left:auto;font-style:normal;font-variant-numeric:tabular-nums;color:var(--txt2);padding-left:14px}
+.trendhead{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:6px}
+.trendhead .ct{margin:0}
+.tabs{display:flex;gap:4px}
+.tabs button{border:0;background:transparent;padding:7px 15px;border-radius:9px;font-size:15px;color:var(--txt2)}
+.tabs button[aria-pressed="true"]{background:rgba(130,195,255,.38);color:#fff;box-shadow:0 0 16px rgba(80,170,255,.4)}
+.chart{position:relative}.chart svg{width:100%;height:auto;overflow:visible}
+.tip{position:absolute;pointer-events:none;padding:8px 12px;border-radius:11px;background:rgba(10,40,130,.88);border:1px solid var(--stroke);font-size:13px;white-space:nowrap;transform:translate(-50%,-110%);opacity:0;transition:opacity .15s;z-index:3}
+.tip b{display:block;font-weight:600}.tip.on{opacity:1}
+.empty{padding:36px 10px;text-align:center;color:var(--txt2)}.empty b{display:block;color:#fff;font-size:16px;margin-bottom:4px}
+
+.dhead,.drow{display:grid;grid-template-columns:104px minmax(150px,1.7fr) minmax(90px,1fr) 108px minmax(90px,1fr);gap:12px;align-items:center}
+.dhead{padding:0 12px 8px;color:var(--txt2);font-size:14.5px}
+.dhead span:first-child{display:flex;align-items:center;gap:8px}.dhead span:first-child::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--acc2);box-shadow:0 0 8px var(--acc2)}
+.drow{padding:6px 12px;border-left:4px solid var(--rc);border-radius:3px;font-size:15px;cursor:pointer;margin-bottom:2px;transition:background .2s}
+.drow:hover,.drow:focus-visible{background:rgba(255,255,255,.12)}
+.drow .t{color:var(--txt2);font-variant-numeric:tabular-nums}.drow.first .t{color:var(--cyan);text-shadow:0 0 12px rgba(95,215,255,.6)}
+.drow>span,.drow>div{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.drow.fresh{animation:fresh 2.6s ease-out}
+@keyframes fresh{0%{background:rgba(95,215,255,.38);box-shadow:0 0 24px rgba(95,215,255,.5)}100%{background:transparent;box-shadow:none}}
+.pill{display:inline-block;min-width:72px;text-align:center;padding:3px 14px;border-radius:999px;font-size:13.5px;font-weight:600;box-shadow:0 0 14px var(--pc)}
+.pill.critical{background:#a3182e;color:#ffd6dc;--pc:rgba(255,59,77,.55)}.pill.high{background:#8d2f66;color:#ffdcec;--pc:rgba(255,92,122,.4)}
+.pill.medium{background:#a8832f;color:#fff2cf;--pc:rgba(242,184,75,.4)}.pill.low{background:#1d7dc8;color:#e1f3ff;--pc:rgba(58,160,255,.5)}
+.vall{border:0;background:none;color:#8fd3ff;font-size:16px;display:flex;align-items:center;gap:8px;padding:4px}
+.vall:hover{color:#fff}.vall svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.rhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}.rhead .ct{margin:0}
+
+.qa{display:grid;gap:12px;align-content:start}
+.act{display:flex;align-items:center;justify-content:center;gap:12px;border:1px solid var(--stroke);background:rgba(255,255,255,.10);padding:14px;border-radius:12px;font-size:16px;font-weight:500;transition:.2s}
+.act svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.act:hover{background:rgba(255,255,255,.2)}
+.act.primary{background:linear-gradient(180deg,#3d9bff,#1d6cf0);border-color:rgba(255,255,255,.4);box-shadow:0 0 28px rgba(50,140,255,.65),inset 0 1px 0 rgba(255,255,255,.4)}
+.act.primary svg{fill:currentColor;stroke:none}.act.primary:hover{filter:brightness(1.1)}
+.act.danger{color:#ffb3c2}
+
+.tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.tools input[type=search]{flex:1;min-width:220px;padding:11px 16px;border-radius:12px;border:1px solid var(--stroke);background:rgba(255,255,255,.12);outline:none}
+.tools input::placeholder{color:var(--txt3)}
+.fchip{border:1px solid var(--stroke);background:rgba(255,255,255,.1);padding:8px 15px;border-radius:999px;font-weight:500}
+.fchip[aria-pressed="true"]{background:linear-gradient(180deg,#3d9bff,#1d6cf0);border-color:transparent;box-shadow:0 0 18px rgba(50,140,255,.6)}
+.matrix{display:grid;gap:10px;overflow-x:auto;padding:2px 2px 8px}
+.mcol{min-width:0}
+.mcol h3{font-size:13.5px;font-weight:600;margin:0 0 8px;padding:7px 10px;border-radius:10px;background:rgba(255,255,255,.14);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cells{display:grid;grid-template-columns:minmax(0,1fr);gap:6px}
+.cell{padding:8px 10px;border-radius:10px;font-size:12.5px;line-height:1.25;border:1px solid var(--line);overflow:hidden}
+.cell b{display:block;font:600 12px ui-monospace,"Cascadia Mono",Consolas,monospace}
+.cell span{display:block;opacity:.9;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cell.quiet{background:transparent;border-style:dashed;color:var(--txt3)}
+.mleg{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--txt2);margin-top:12px}
+.mleg i{width:130px;height:9px;border-radius:99px;background:linear-gradient(90deg,rgba(95,170,255,.25),#2f8bff,#bfe6ff)}
+.rtab{width:100%;border-collapse:collapse;font-size:14.5px}
+.rtab th{text-align:left;color:var(--txt2);font-weight:500;padding:6px 12px 10px}
+.rtab td{padding:10px 12px;border-top:1px solid var(--line)}
+.mono{font:12.5px ui-monospace,"Cascadia Mono",Consolas,monospace;color:var(--txt2)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px}
+.kv2{display:grid;grid-template-columns:170px 1fr;gap:12px 16px;font-size:15px;margin:0}.kv2 dt{color:var(--txt2)}.kv2 dd{margin:0;overflow-wrap:anywhere}
+.seg{display:inline-flex;padding:4px;border-radius:12px;background:rgba(255,255,255,.12);gap:3px}
+.seg button{border:0;background:transparent;padding:8px 18px;border-radius:9px}.seg button[aria-pressed="true"]{background:rgba(130,195,255,.42);box-shadow:0 0 16px rgba(80,170,255,.4)}
+.steps{display:grid;gap:12px;padding:0;margin:14px 0 0;list-style:none;counter-reset:s}
+.steps li{counter-increment:s;display:flex;gap:14px;align-items:flex-start}
+.steps li::before{content:counter(s);width:30px;height:30px;border-radius:50%;background:rgba(130,195,255,.35);display:grid;place-items:center;font-weight:600;flex:none}
+p.t{margin:0 0 10px;color:var(--txt2);font-size:15.5px;max-width:70ch}
+
+#scrim{position:fixed;inset:0;background:rgba(3,20,80,.45);z-index:40;opacity:0;pointer-events:none;transition:opacity .25s}#scrim.on{opacity:1;pointer-events:auto}
+#fly{position:fixed;top:14px;right:14px;bottom:14px;width:min(470px,calc(100vw - 28px));z-index:50;padding:24px;overflow:auto;border-radius:26px;
+  background:linear-gradient(180deg,rgba(60,130,235,.72),rgba(8,44,160,.86));border:1px solid var(--stroke);backdrop-filter:blur(26px);box-shadow:0 0 60px rgba(30,100,255,.5);
+  transform:translateX(calc(100% + 40px));transition:transform .32s cubic-bezier(.2,.8,.2,1)}#fly.on{transform:none}
+#fly .x{position:absolute;top:14px;right:14px;border:0;background:rgba(255,255,255,.14);width:38px;height:38px;border-radius:50%;display:grid;place-items:center}
+#fly .x svg{width:18px;height:18px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round}
+#fly h2{font-size:21px;margin:12px 44px 6px 0;letter-spacing:-.015em;line-height:1.25}
+.kv{display:grid;grid-template-columns:100px 1fr;gap:10px 14px;margin:16px 0;font-size:14px}.kv dt{color:var(--txt2)}.kv dd{margin:0;overflow-wrap:anywhere}
+.ev{padding:13px 15px;border-radius:14px;background:rgba(0,20,90,.38);border:1px solid var(--line);display:grid;gap:10px;font-size:13px}
+.ev b{display:block;color:var(--txt2);font-weight:500;font-size:12px}.ev code{font:12.5px ui-monospace,"Cascadia Mono",Consolas,monospace;overflow-wrap:anywhere;white-space:pre-wrap}
+#fly h3{font-size:13.5px;margin:20px 0 8px;color:var(--txt2);font-weight:600}
+#fly a{color:#a8dcff;font-weight:600}
+#toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,20px);opacity:0;z-index:70;padding:12px 20px;border-radius:14px;max-width:calc(100vw - 30px);
+  background:rgba(10,44,150,.92);border:1px solid var(--stroke);box-shadow:0 0 34px rgba(40,120,255,.5);transition:.3s;pointer-events:none}#toast.on{opacity:1;transform:translate(-50%,0)}
+#err{display:none;margin:-6px 0 16px;padding:12px 16px;border-radius:14px;background:rgba(255,92,122,.25);border:1px solid rgba(255,140,160,.5);font-weight:500}#err.on{display:block}
+
+body.compact .win{grid-template-columns:84px minmax(0,1fr)}
+body.compact .brand b,body.compact .brand span,body.compact nav button span,body.compact .sys small,body.compact .sys .r span{display:none}
+body.compact nav button{justify-content:center;padding:13px 0}body.compact .brand{display:grid;justify-items:center;padding-inline:0}body.compact .sys{padding:12px;display:grid;justify-items:center}
+
+@media (max-width:1180px){.kpis{grid-template-columns:1fr 1fr}.row2,.row3{grid-template-columns:1fr}}
+@media (max-width:900px){
+  .win{grid-template-columns:1fr;border-radius:26px}
+  .side{flex-direction:row;align-items:center;padding:12px;border-radius:26px 26px 0 0;border-right:0;border-bottom:1px solid var(--stroke);gap:8px;overflow-x:auto}
+  .brand{display:none}nav{display:flex;margin:0}nav button{padding:10px 14px;white-space:nowrap}nav button[aria-current="page"]::before{display:none}
+  .sp,.sys{display:none}.main{padding:20px 16px 26px}.head-r{gap:8px}.chrome{display:none}
+}
+@media (max-width:640px){.kpis{grid-template-columns:1fr}.dhead{display:none}
+  .drow{grid-template-columns:1fr auto;gap:4px 10px}.drow .t{grid-row:1}.drow .cat,.drow .src{display:none}.kv2{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<svg id="bloom" aria-hidden="true" preserveAspectRatio="xMidYMid slice"></svg>
+
+<div class="win" id="win">
+  <aside class="side">
+    <div class="brand"><div class="logo" aria-hidden="true"><i></i><i></i><i></i><i></i></div><b>EVTX Mapper</b><span>Detection Tool</span></div>
+    <nav aria-label="Pages">
+      <button data-page="dashboard" aria-current="page"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Dashboard</span></button>
+      <button data-page="mappings"><svg viewBox="0 0 24 24"><circle cx="6" cy="6" r="2.6"/><circle cx="18" cy="8" r="2.6"/><circle cx="9" cy="18" r="2.6"/><path d="M8.3 7l7.4.7M7.3 8.3l1.2 7.2M16.6 10.2l-5.7 6.2"/></svg><span>Mappings</span></button>
+      <button data-page="detections"><svg viewBox="0 0 24 24"><path d="M12 3l7.5 3v5.5c0 4.8-3.2 8-7.5 9.5-4.3-1.5-7.5-4.7-7.5-9.5V6z"/></svg><span>Detections</span></button>
+      <button data-page="reports"><svg viewBox="0 0 24 24"><path d="M7 3h7l4.5 4.5V21H7z"/><path d="M14 3v4.5h4.5M9.5 12.5h6M9.5 16.5h6"/></svg><span>Reports</span></button>
+      <button data-page="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>Settings</span></button>
+      <button data-page="about"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.6h.01"/></svg><span>About</span></button>
+    </nav>
+    <div class="sp"></div>
+    <div class="sys"><div class="r"><i class="dot" id="sysDot"></i><span id="sysTxt">Connecting</span></div><small>EVTX Mapper v1.0.0</small></div>
+  </aside>
+
+  <div class="main">
+    <div class="head">
+      <div><h1 id="title">Dashboard</h1><p id="subtitle">Overview of EVTX analysis and detections</p></div>
+      <div class="head-r">
+        <div class="chrome">
+          <button id="wMin" aria-label="Collapse sidebar" title="Collapse sidebar"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+          <button id="wMax" aria-label="Toggle full screen" title="Full screen"><svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="1.5"/></svg></button>
+          <button id="wClose" aria-label="Close" title="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+        </div>
+        <div class="who">
+          <button class="circ" id="themeBtn" aria-label="Switch between Bloom and Night theme" title="Switch theme"></button>
+          <button class="avatar" id="userBtn" aria-label="Open settings" title="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="4.2"/><path d="M4 21c.6-4.2 4-6.6 8-6.6s7.4 2.4 8 6.6z"/></svg></button>
+        </div>
+      </div>
+    </div>
+    <div id="err" role="alert">Can't reach the engine. Start it with <b>python run.py</b> and keep that window open.</div>
+
+    <!-- ============ DASHBOARD ============ -->
+    <section class="page on" id="pg-dashboard">
+      <div class="kpis">
+        <div class="kpi"><svg class="ico" viewBox="0 0 48 48"><defs><linearGradient id="gd" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7fcfff"/><stop offset="1" stop-color="#1d6df0"/></linearGradient></defs><path d="M12 5h17l9 9v29H12z" fill="url(#gd)"/><path d="M29 5v9h9z" fill="rgba(255,255,255,.5)"/><path d="M17 24h16M17 30h16M17 36h10" stroke="rgba(255,255,255,.8)" stroke-width="2.4" stroke-linecap="round"/></svg>
+          <div class="v"><b id="k1">0</b><span>Total EVTX Events</span></div><span class="dl" id="d1"></span></div>
+        <div class="kpi"><svg class="ico" viewBox="0 0 48 48"><defs><linearGradient id="gs" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#46e6c8"/><stop offset="1" stop-color="#0f9a8c"/></linearGradient></defs><path d="M24 4l16 6v12c0 11-7 18-16 22C15 40 8 33 8 22V10z" fill="url(#gs)"/><path d="M16 24l6 6 11-12" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <div class="v"><b id="k2">0</b><span>Suspicious Events</span></div><span class="dl" id="d2"></span></div>
+        <div class="kpi"><svg class="ico" viewBox="0 0 48 48"><defs><linearGradient id="gw" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff8aa6"/><stop offset="1" stop-color="#e0334f"/></linearGradient></defs><path d="M24 7L43 39H5z" fill="url(#gw)" stroke="url(#gw)" stroke-width="4" stroke-linejoin="round"/><path d="M24 18v11" stroke="#fff" stroke-width="4" stroke-linecap="round"/><circle cx="24" cy="34.5" r="2.5" fill="#fff"/></svg>
+          <div class="v"><b id="k3">0</b><span>High Risk</span></div><span class="dl red" id="d3"></span></div>
+        <div class="kpi"><svg class="ico" viewBox="0 0 48 48"><defs><linearGradient id="gc" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7fcfff"/><stop offset="1" stop-color="#2f7cf5"/></linearGradient></defs><circle cx="24" cy="24" r="18" fill="none" stroke="url(#gc)" stroke-width="5"/><path d="M24 13v11l7 5" stroke="url(#gc)" stroke-width="4.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <div class="v"><b id="k4">0s</b><span>Analysis Time</span></div><span class="dl" id="d4"></span></div>
+      </div>
+
+      <div class="row2">
+        <div class="card">
+          <h2 class="ct"><svg viewBox="0 0 24 24"><path d="M5 20V11M12 20V4M19 20v-6"/></svg>Detection Overview</h2>
+          <div class="donut"><div id="donut"></div><div class="legend" id="legend"></div></div>
+        </div>
+        <div class="card">
+          <div class="trendhead"><h2 class="ct"><svg viewBox="0 0 24 24"><path d="M3 17l5-5 4 4 8-9"/><path d="M15 7h5v5"/></svg>Event Trend</h2>
+            <div class="tabs" id="tabs" role="group" aria-label="Time range"><button data-r="1h" aria-pressed="false">1h</button><button data-r="24h" aria-pressed="true">24h</button><button data-r="7d" aria-pressed="false">7d</button><button data-r="30d" aria-pressed="false">30d</button></div></div>
+          <div class="chart" id="trend"></div>
+        </div>
+      </div>
+
+      <div class="row3">
+        <div class="card">
+          <div class="rhead"><h2 class="ct"><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></svg>Recent Detections</h2>
+            <button class="vall" data-go="detections">View All <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>
+          <div id="recent"></div>
+        </div>
+        <div class="card qa">
+          <h2 class="ct"><svg viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>Quick Actions</h2>
+          <button class="act primary" id="startBtn"></button>
+          <button class="act" id="loadBtn"><svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Load EVTX Files</button>
+          <button class="act" id="repBtn"><svg viewBox="0 0 24 24"><path d="M7 3h7l4.5 4.5V21H7z"/><path d="M14 3v4.5h4.5M9.5 13h6M9.5 17h6"/></svg>Generate Report</button>
+          <input type="file" id="file" accept=".evtx" multiple hidden>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ MAPPINGS ============ -->
+    <section class="page" id="pg-mappings">
+      <div class="card"><h2 class="ct"><svg viewBox="0 0 24 24"><circle cx="6" cy="6" r="2.6"/><circle cx="18" cy="8" r="2.6"/><circle cx="9" cy="18" r="2.6"/><path d="M8.3 7l7.4.7M7.3 8.3l1.2 7.2M16.6 10.2l-5.7 6.2"/></svg>ATT&amp;CK coverage map</h2>
+        <p class="sub">Every technique your rules watch for, grouped by tactic. Bright blue means it fired. Dashed means watched but not seen yet.</p>
+        <div class="matrix" id="matrix"></div><div class="mleg">Fewer<i></i>More</div></div>
+      <div class="card"><h2 class="ct"><svg viewBox="0 0 24 24"><path d="M12 3l7.5 3v5.5c0 4.8-3.2 8-7.5 9.5-4.3-1.5-7.5-4.7-7.5-9.5V6z"/></svg>Detection rules</h2>
+        <p class="sub">Loaded from <span class="mono" id="rulesPath">rules/sample_rules.json</span>. Edit that file while the engine runs and changes apply on the next cycle.</p>
+        <div style="overflow-x:auto" id="rules"></div></div>
+    </section>
+
+    <!-- ============ DETECTIONS ============ -->
+    <section class="page" id="pg-detections">
+      <div class="card"><h2 class="ct"><svg viewBox="0 0 24 24"><path d="M12 3l7.5 3v5.5c0 4.8-3.2 8-7.5 9.5-4.3-1.5-7.5-4.7-7.5-9.5V6z"/></svg>All detections</h2>
+        <div class="tools"><input id="q" type="search" placeholder="Search rule, technique, computer, program or command" aria-label="Search detections">
+          <button class="fchip" data-sev="critical" aria-pressed="false">Critical</button><button class="fchip" data-sev="high" aria-pressed="false">High</button>
+          <button class="fchip" data-sev="medium" aria-pressed="false">Medium</button><button class="fchip" data-sev="low" aria-pressed="false">Low</button></div>
+        <div id="all"></div></div>
+    </section>
+
+    <!-- ============ REPORTS ============ -->
+    <section class="page" id="pg-reports">
+      <div class="two">
+        <div class="card"><h2 class="ct"><svg viewBox="0 0 24 24"><path d="M7 3h7l4.5 4.5V21H7z"/><path d="M14 3v4.5h4.5M9.5 13h6M9.5 17h6"/></svg>Detection report</h2>
+          <p class="t">A single page you can open, print or send: totals, the ATT&amp;CK techniques seen, and the latest detections with their evidence.</p>
+          <button class="act primary" id="repBtn2" style="margin-top:14px"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 11l5 5 5-5M5 20h14"/></svg>Generate report</button></div>
+        <div class="card"><h2 class="ct"><svg viewBox="0 0 24 24"><circle cx="6" cy="6" r="2.6"/><circle cx="18" cy="8" r="2.6"/><circle cx="9" cy="18" r="2.6"/><path d="M8.3 7l7.4.7M7.3 8.3l1.2 7.2M16.6 10.2l-5.7 6.2"/></svg>ATT&amp;CK Navigator layer</h2>
+          <p class="t">A file for the MITRE ATT&amp;CK Navigator website that colors every technique you detected. Drag it onto the page after opening the Navigator.</p>
+          <button class="act" id="layerBtn" style="margin-top:14px"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 11l5 5 5-5M5 20h14"/></svg>Download layer</button></div>
+      </div>
+    </section>
+
+    <!-- ============ SETTINGS ============ -->
+    <section class="page" id="pg-settings">
+      <div class="card"><h2 class="ct">Appearance</h2>
+        <div class="seg" id="themeSeg"><button data-th="bloom" aria-pressed="true">Bloom</button><button data-th="night" aria-pressed="false">Night</button></div></div>
+      <div class="card"><h2 class="ct">Engine</h2>
+        <dl class="kv2" id="engineKv"></dl>
+        <p class="sub" style="margin:16px 0 0">Change these when you start the engine, for example <span class="mono">python run.py --tick 5 --batch 40</span>.</p></div>
+      <div class="card"><h2 class="ct">Data</h2>
+        <p class="t">Clearing removes every saved detection and resets the counters. The rules and recorded logs are not touched.</p>
+        <button class="act danger" id="resetBtn" style="margin-top:12px;max-width:260px"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>Clear detections</button></div>
+    </section>
+
+    <!-- ============ ABOUT ============ -->
+    <section class="page" id="pg-about">
+      <div class="card"><h2 class="ct">About EVTX Mapper</h2>
+        <p class="t">EVTX Mapper reads Windows event logs, checks every event against detection rules, and maps what it finds to the MITRE ATT&amp;CK framework, so you can see which attacker techniques showed up.</p>
+        <ol class="steps"><li><div><b>Load logs.</b> Recorded attack logs replay a few events at a time, or load your own .evtx files.</div></li>
+          <li><div><b>Check rules.</b> Each event is tested against the rules in your rules file.</div></li>
+          <li><div><b>Map to ATT&amp;CK.</b> A matching rule becomes a detection with a technique, a tactic and a risk level.</div></li>
+          <li><div><b>Show the results.</b> This dashboard updates as new events arrive.</div></li></ol></div>
+    </section>
+  </div>
+</div>
+
+<div id="scrim"></div>
+<aside id="fly" aria-hidden="true" aria-label="Detection details"></aside>
+<div id="toast" role="status"></div>
+
+<script>
+"use strict";
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
+const api=p=>fetch("/api/"+p).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()});
+const post=(p,b)=>fetch("/api/"+p,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b||{})}).then(r=>r.json());
+const RISK={critical:{c:"#ff3b4d",l:"Critical"},high:{c:"#ff5c7a",l:"High"},medium:{c:"#f2b84b",l:"Medium"},low:{c:"#3aa0ff",l:"Low"}};
+const TACTICS=["Initial Access","Execution","Persistence","Privilege Escalation","Defense Evasion","Credential Access","Discovery","Lateral Movement","Collection","Command and Control","Exfiltration","Impact"];
+const PAGES={dashboard:["Dashboard","Overview of EVTX analysis and detections"],mappings:["Mappings","How your rules map to MITRE ATT&CK"],detections:["Detections","Every event that matched a rule"],reports:["Reports","Share what was found"],settings:["Settings","Appearance and engine"],about:["About","What this tool does"]};
+const DONUT=["#59b8ff","#2f8bff","#a58bff","#37d4c8","#8fa8ff"];
+const clock=t=>new Date(t*1000).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"});
+const srcName=ch=>{if(!ch)return"Unknown";if(/sysmon/i.test(ch))return"Sysmon.evtx";if(/^security$/i.test(ch))return"Security.evtx";if(/powershell/i.test(ch))return"PowerShell.evtx";if(/^system$/i.test(ch))return"System.evtx";return ch.replace(/^Microsoft-Windows-/,"").split("/")[0]+".evtx"};
+const tUrl=t=>"https://attack.mitre.org/techniques/"+String(t).replace(".","/")+"/";
+const dur=s=>{s=Math.floor(s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60);return h?`${h}h ${m}m`:m?`${m}m ${String(s%60).padStart(2,"0")}s`:`${s}s`};
+const kfmt=n=>n>=1000?(n/1000).toFixed(n>=10000?0:1).replace(/\.0$/,"")+"k":String(n);
+
+/* ---------- the glowing bloom ---------- */
+function drawBloom(){
+  const svg=$("#bloom"),W=1600,H=1000,cx=900,cy=440,ax=.84,ay=1.22;svg.setAttribute("viewBox",`0 0 ${W} ${H}`);
+  let seed=11;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647,lerp=(a,b,t)=>a+(b-a)*t;
+  const mix=(c1,c2,t)=>"#"+[0,1,2].map(i=>Math.round(lerp(parseInt(c1.slice(1+i*2,3+i*2),16),parseInt(c2.slice(1+i*2,3+i*2),16),t)).toString(16).padStart(2,"0")).join("");
+  const blob=(R,ph,w)=>{const n=150,p=[];for(let i=0;i<n;i++){const a=i/n*6.2832,r=R*(1+w[0]*Math.sin(5*a+ph[0])+w[1]*Math.sin(9*a+ph[1])+w[2]*Math.sin(15*a+ph[2])+w[3]*Math.sin(24*a+ph[3]));p.push((cx+r*Math.cos(a)*ax).toFixed(1)+" "+(cy+r*Math.sin(a)*ay).toFixed(1))}return"M"+p.join("L")+"Z"};
+  let o=`<defs><filter id="soft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2.4"/></filter><filter id="haze" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="55"/></filter>
+  <radialGradient id="gl" cx="50%" cy="38%" r="60%"><stop offset="0" stop-color="#2f86ff" stop-opacity=".6"/><stop offset="1" stop-color="#0a2f9c" stop-opacity="0"/></radialGradient></defs>
+  <ellipse cx="${cx}" cy="${cy-40}" rx="470" ry="560" fill="url(#gl)" filter="url(#haze)"/><g class="spin">`;
+  const L=15;
+  for(let l=0;l<L;l++){const t=l/(L-1),R=lerp(430,110,t),ph=[rnd()*6.3,rnd()*6.3,rnd()*6.3,rnd()*6.3],w=[lerp(.15,.07,t),lerp(.09,.05,t),lerp(.055,.03,t),lerp(.03,.02,t)];
+    o+=`<path d="${blob(R,ph,w)}" transform="rotate(${((rnd()*40-20)+l*11).toFixed(1)} ${cx} ${cy})" fill="${mix("#071f86","#2f7df0",Math.pow(t,.9))}" stroke="rgba(170,215,255,${(.1+.14*t).toFixed(2)})" stroke-width="1.5" filter="url(#soft)"/>`}
+  for(let k=0;k<10;k++){const R=lerp(410,140,rnd());o+=`<path d="${blob(R,[rnd()*6.3,rnd()*6.3,rnd()*6.3,rnd()*6.3],[.13,.08,.05,.03])}" transform="rotate(${(rnd()*360).toFixed(0)} ${cx} ${cy})" fill="none" stroke="rgba(160,210,255,.26)" stroke-width="2.4" filter="url(#soft)"/>`}
+  svg.innerHTML=o+"</g>";
+}
+
+/* ---------- number animation ---------- */
+const shown={};
+function setNum(id,to){const el=document.getElementById(id),from=shown[id]??0;shown[id]=to;
+  if(reduce||from===to){el.textContent=to.toLocaleString();return}
+  const t0=performance.now();(function f(n){const p=Math.min(1,(n-t0)/600),e=1-Math.pow(1-p,3);el.textContent=Math.round(from+(to-from)*e).toLocaleString();if(p<1)requestAnimationFrame(f)})(t0)}
+
+/* ---------- charts ---------- */
+function smooth(P){const n=P.length;if(n<3)return"M"+P.map(p=>p[0].toFixed(1)+","+p[1].toFixed(1)).join("L");
+  const dx=[],m=[],t=[];for(let i=0;i<n-1;i++){dx[i]=P[i+1][0]-P[i][0];m[i]=(P[i+1][1]-P[i][1])/dx[i]}
+  t[0]=m[0];t[n-1]=m[n-2];for(let i=1;i<n-1;i++)t[i]=m[i-1]*m[i]<=0?0:(m[i-1]+m[i])/2;
+  for(let i=0;i<n-1;i++){if(m[i]===0){t[i]=t[i+1]=0}else{const a=t[i]/m[i],b=t[i+1]/m[i],s=a*a+b*b;if(s>9){const k=3/Math.sqrt(s);t[i]=k*a*m[i];t[i+1]=k*b*m[i]}}}
+  let d=`M${P[0][0].toFixed(1)},${P[0][1].toFixed(1)}`;for(let i=0;i<n-1;i++)d+=`C${(P[i][0]+dx[i]/3).toFixed(1)},${(P[i][1]+t[i]*dx[i]/3).toFixed(1)} ${(P[i+1][0]-dx[i]/3).toFixed(1)},${(P[i+1][1]-t[i+1]*dx[i]/3).toFixed(1)} ${P[i+1][0].toFixed(1)},${P[i+1][1].toFixed(1)}`;return d}
+let CH=null;
+function trendChart(){
+  const el=$("#trend"),pts=TRD?TRD.points:[];
+  if(pts.length<3){el.innerHTML=`<div class="empty"><b>${ST&&ST.paused?"Analysis is paused":"Collecting data"}</b>${ST&&ST.paused?"Press Start Analysis to continue.":"The chart fills in as more cycles finish."}</div>`;CH=null;return}
+  const W=760,H=232,pl=42,pr=14,pt=12,pb=30,iw=W-pl-pr,ih=H-pt-pb,max=Math.max(1,...pts.map(p=>p.events))*1.05;
+  const step=Math.pow(10,Math.floor(Math.log10(max/3||1))),nice=[1,2,2.5,5,10].map(k=>k*step).find(s=>s*3>=max)||step*10,top=nice*3;
+  const sm=pts.map((p,i)=>{const a=pts[Math.max(0,i-1)].events,c=pts[Math.min(pts.length-1,i+1)].events;return .25*a+.5*p.events+.25*c});
+  const X=i=>pl+iw*i/(pts.length-1),Y=v=>pt+ih*(1-v/top),P=pts.map((p,i)=>[X(i),Y(sm[i])]),line=smooth(P);
+  CH={pts,X,Y,W,H,pl,pt,ih};
+  let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Events over time"><defs><linearGradient id="ar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3f95ff" stop-opacity=".62"/><stop offset="1" stop-color="#1f5fe0" stop-opacity=".03"/></linearGradient>
+    <filter id="lg" x="-10%" y="-30%" width="120%" height="160%"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>`;
+  for(let g=0;g<=3;g++){const v=nice*g,y=Y(v);s+=`<line x1="${pl}" x2="${W-pr}" y1="${y}" y2="${y}" stroke="rgba(190,225,255,.17)"/><text x="${pl-10}" y="${y+4}" text-anchor="end" font-size="12.5" fill="rgba(225,240,255,.82)">${kfmt(Math.round(v))}</text>`}
+  const span=TRD.end-TRD.start,longR=TRD.range==="7d"||TRD.range==="30d";
+  for(let g=0;g<5;g++){const ts=TRD.start+(TRD.end-TRD.start)*g/4,x=pl+iw*g/4,d=new Date(ts*1000),lbl=longR?d.toLocaleDateString([],{month:"short",day:"numeric"}):d.toLocaleTimeString([],span<900?{hour:"numeric",minute:"2-digit",second:"2-digit"}:{hour:"numeric",minute:"2-digit"});
+    s+=`<line x1="${x}" x2="${x}" y1="${pt}" y2="${pt+ih}" stroke="rgba(190,225,255,.07)"/><text x="${x}" y="${H-8}" text-anchor="${g==0?"start":g==4?"end":"middle"}" font-size="12.5" fill="rgba(225,240,255,.82)">${esc(lbl)}</text>`}
+  s+=`<path d="${line}L${X(pts.length-1)},${pt+ih}L${X(0)},${pt+ih}Z" fill="url(#ar)"/><path d="${line}" fill="none" stroke="#5db8ff" stroke-width="3.2" stroke-linecap="round" filter="url(#lg)"/>`;
+  const every=Math.max(1,Math.round(pts.length/12));
+  pts.forEach((p,i)=>{if(i%every===0||i===pts.length-1)s+=`<circle cx="${X(i)}" cy="${Y(sm[i])}" r="4.6" fill="#7fd0ff" stroke="rgba(255,255,255,.85)" stroke-width="1.4"/>`});
+  s+=`<line id="gl1" y1="${pt}" y2="${pt+ih}" stroke="rgba(255,255,255,.4)" stroke-dasharray="3 4" opacity="0"/><circle id="gd1" r="6" fill="#fff" stroke="#3f95ff" stroke-width="3" opacity="0"/></svg><div class="tip" id="tip"></div>`;
+  el.innerHTML=s;
+  el.onmousemove=e=>{const r=el.querySelector("svg").getBoundingClientRect(),sx=(e.clientX-r.left)*W/r.width;let i=Math.round((sx-pl)/iw*(pts.length-1));i=Math.max(0,Math.min(pts.length-1,i));
+    const p=pts[i],x=X(i),y=Y(sm[i]),g=$("#gl1"),d=$("#gd1"),t=$("#tip");g.setAttribute("x1",x);g.setAttribute("x2",x);g.setAttribute("opacity",1);d.setAttribute("cx",x);d.setAttribute("cy",y);d.setAttribute("opacity",1);
+    t.style.left=(x/W*r.width)+"px";t.style.top=(y/H*r.height)+"px";t.innerHTML=`<b>${esc(new Date(p.ts*1000).toLocaleTimeString([],{hour:"numeric",minute:"2-digit",second:"2-digit"}))}</b>${p.events.toLocaleString()} events<br>${p.matches} detection${p.matches==1?"":"s"}`;t.classList.add("on")};
+  el.onmouseleave=()=>{["#gl1","#gd1"].forEach(q=>$(q)&&$(q).setAttribute("opacity",0));$("#tip")&&$("#tip").classList.remove("on")};
+}
+function donut(){
+  const rows=S.by_tactic.slice(),tot=S.total_matches,top=rows.slice(0,4),rest=rows.slice(4).reduce((a,x)=>a+x.count,0);if(rest)top.push({tactic:"Other",count:rest});
+  const r=64,C=2*Math.PI*r;let off=0,sv=`<svg viewBox="0 0 190 190" role="img" aria-label="Detections by tactic"><defs>${DONUT.map((c,i)=>`<linearGradient id="dg${i}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c}"/><stop offset="1" stop-color="${c}" stop-opacity=".62"/></linearGradient>`).join("")}</defs>
+   <circle cx="95" cy="95" r="${r}" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="26"/>`;
+  if(tot)top.forEach((x,i)=>{const len=C*x.count/tot;sv+=`<circle cx="95" cy="95" r="${r}" fill="none" stroke="url(#dg${i})" stroke-width="26" stroke-dasharray="${Math.max(len-2.5,.5)} ${C}" stroke-dashoffset="${-off}" transform="rotate(-90 95 95)"><title>${esc(x.tactic)}: ${x.count}</title></circle>`;off+=len});
+  sv+=`<circle cx="95" cy="95" r="49" fill="var(--inner)"/><text x="95" y="97" text-anchor="middle" font-size="35" font-weight="600" fill="#fff">${tot.toLocaleString()}</text><text x="95" y="120" text-anchor="middle" font-size="14.5" fill="rgba(235,245,255,.85)">Detections</text></svg>`;
+  $("#donut").innerHTML=sv;
+  $("#legend").innerHTML=tot?top.map((x,i)=>`<div><i style="background:${DONUT[i]};color:${DONUT[i]}"></i>${esc(x.tactic||"Unlabeled")}<em>${(100*x.count/tot).toFixed(1)}%</em></div>`).join(""):`<div class="empty" style="padding:6px 0;text-align:left"><b>No detections yet</b>They appear here as events are checked.</div>`;
+}
+
+/* ---------- renderers ---------- */
+let ST=null,S=null,M=[],TRD=null,RULES=[],range="24h",page="dashboard",lastMax=null,rulesStamp=null,anaBase=0,anaAt=0;
+const filt={sev:new Set(),q:""};
+function delta(key){const p=TRD&&TRD.points||[],n=p.length;if(n<6)return null;const h=Math.floor(n/2),sum=a=>a.reduce((x,y)=>x+y[key],0),a=sum(p.slice(0,h)),b=sum(p.slice(n-h));return a>0?Math.round(100*(b-a)/a):null}
+function dl(id,key){const d=delta(key),el=$(id);if(d===null){el.textContent="";return}el.textContent=(d>=0?"↑ +":"↓ ")+d+"%"}
+function renderKpis(){
+  setNum("k1",S.total_events);setNum("k2",S.total_matches);setNum("k3",S.high_risk);
+  dl("#d1","events");dl("#d2","matches");dl("#d3","high");
+  anaBase=ST.analysis_seconds;anaAt=Date.now();tickAna();
+  $("#d4").innerHTML=`<i class="${ST.paused?"p":""}"></i>${ST.paused?"Paused":"Live"}`;$("#d4").className="dl dim";
+}
+function tickAna(){if(!ST)return;$("#k4").textContent=dur(anaBase+(ST.paused?0:(Date.now()-anaAt)/1000))}
+function rowHTML(m,first,fresh){
+  const r=RISK[m.severity]||RISK.low;
+  return`<div class="drow${first?" first":""}${fresh?" fresh":""}" style="--rc:${r.c}" data-id="${m.id}" tabindex="0" role="button" aria-label="${esc(m.rule_name)}, ${esc(r.l)} risk">
+   <span class="t">${esc(clock(m.detected_at))}</span><span title="${esc(m.rule_name)}">${esc(m.rule_name)}</span><span class="cat">${esc(m.tactic||"")}</span>
+   <span><span class="pill ${esc(m.severity)}">${esc(r.l)}</span></span><span class="src" title="${esc(m.channel||"")}">${esc(srcName(m.channel))}</span></div>`}
+const DH=`<div class="dhead"><span>Time</span><span>Event</span><span>Category</span><span>Risk Level</span><span>Source</span></div>`;
+const NONE=(t,d)=>`<div class="empty"><b>${t}</b>${d}</div>`;
+function renderRecent(){
+  const fresh=id=>lastMax!==null&&id>lastMax;
+  $("#recent").innerHTML=M.length?DH+M.slice(0,5).map((m,i)=>rowHTML(m,i===0,fresh(m.id))).join(""):NONE("No detections yet","Rows appear here the moment a rule matches an event.");
+  renderAll(fresh);if(M.length)lastMax=Math.max(lastMax??0,M[0].id);
+}
+function renderAll(fresh=()=>false){
+  const q=filt.q.toLowerCase(),rows=M.filter(m=>(!filt.sev.size||filt.sev.has(m.severity))&&(!q||(m.rule_name+" "+m.technique+" "+m.technique_name+" "+m.computer+" "+m.tactic+" "+Object.values(m.details||{}).join(" ")).toLowerCase().includes(q)));
+  $("#all").innerHTML=rows.length?DH+rows.map((m,i)=>rowHTML(m,i===0,fresh(m.id))).join(""):NONE(M.length?"No detections match":"No detections yet",M.length?"Clear the search or risk filters to see everything.":"They show up here as the engine works.");
+}
+function renderMatrix(){
+  const counts=Object.fromEntries(S.by_technique.map(x=>[x.technique,x.count])),by={};
+  RULES.forEach(r=>{const t=r.tactic||"Other";(by[t]||={})[r.technique]=r.technique_name||r.technique});
+  S.by_technique.forEach(x=>{const t=x.tactic||"Other";(by[t]||={});by[t][x.technique]||=x.technique_name});
+  const cols=TACTICS.filter(t=>by[t]).concat(Object.keys(by).filter(t=>!TACTICS.includes(t))),max=Math.max(1,...Object.values(counts));
+  $("#matrix").style.gridTemplateColumns=`repeat(${cols.length},minmax(150px,1fr))`;
+  $("#matrix").innerHTML=cols.map(t=>`<div class="mcol"><h3 title="${esc(t)}">${esc(t)}</h3><div class="cells">`+Object.entries(by[t]).sort().map(([id,name])=>{const c=counts[id]||0,i=c/max;
+    return c?`<div class="cell" style="color:${i>.55?"#06235f":"#fff"};background:rgba(${Math.round(70+120*i)},${Math.round(150+60*i)},255,${(.3+.6*i).toFixed(2)});border-color:rgba(255,255,255,.35);box-shadow:0 0 ${Math.round(6+16*i)}px rgba(80,170,255,${(.25+.4*i).toFixed(2)})" title="${esc(id)} ${esc(name)}: ${c} detection(s)"><b>${esc(id)} x${c}</b><span>${esc(name)}</span></div>`
+      :`<div class="cell quiet" title="${esc(id)} ${esc(name)}: watched, not seen yet"><b>${esc(id)}</b><span>${esc(name)}</span></div>`}).join("")+`</div></div>`).join("");
+  const hits=Object.fromEntries(S.by_rule.map(x=>[x.rule_id,x.count]));
+  $("#rulesPath").textContent=ST.rules_path?ST.rules_path.split(/[\\/]/).slice(-2).join("/"):"rules/sample_rules.json";
+  $("#rules").innerHTML=`<table class="rtab"><thead><tr><th>Rule</th><th>Risk</th><th>Technique</th><th>Tactic</th><th>Fired</th></tr></thead><tbody>`+RULES.map(r=>`<tr><td>${esc(r.name)}<br><span class="mono">${esc(r.id)}</span></td><td><span class="pill ${esc(r.severity||"medium")}">${esc((RISK[r.severity]||RISK.medium).l)}</span></td><td><span class="mono">${esc(r.technique)}</span><br>${esc(r.technique_name||"")}</td><td>${esc(r.tactic||"")}</td><td><b>${hits[r.id]||0}</b></td></tr>`).join("")+`</tbody></table>`;
+}
+function renderSettings(){
+  $("#engineKv").innerHTML=[["Source",ST.mode==="live"?"Live Windows event log":"Replay of recorded logs"],["Status",ST.paused?"Paused":"Running"],["Cycle length",ST.tick_seconds+" seconds"],["Events per cycle",ST.batch??"-"],["Rules loaded",ST.rules_loaded],["Cycles run",ST.ticks]].map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("");
+}
+function renderStart(){
+  $("#startBtn").innerHTML=ST.paused?`<svg viewBox="0 0 24 24"><path d="M7 4.5v15l13-7.5z"/></svg>Start Analysis`:`<svg viewBox="0 0 24 24"><rect x="6" y="4.5" width="4.2" height="15" rx="1"/><rect x="13.8" y="4.5" width="4.2" height="15" rx="1"/></svg>Pause Analysis`;
+  const d=$("#sysDot");d.className="dot"+(ST.paused?" warn":"");$("#sysTxt").textContent=ST.paused?"Analysis paused":"System Ready";
+}
+function render(){renderStart();renderKpis();donut();trendChart();renderRecent();renderMatrix();renderSettings()}
+
+/* ---------- details flyout ---------- */
+function openFly(id){
+  const m=M.find(x=>x.id===+id);if(!m)return;const rule=RULES.find(r=>r.id===m.rule_id),r=RISK[m.severity]||RISK.low;
+  const ev=Object.entries(m.details||{}).map(([k,v])=>`<div><b>${esc(k)}</b><code>${esc(v)}</code></div>`).join("")||"<div>No extra fields were captured for this event.</div>";
+  let why="";if(rule){const c=Object.entries(rule.conditions||{}).map(([k,v])=>`${k}: ${Array.isArray(v)?v.join(", "):v}`);why=[`Event ID ${rule.event_ids?rule.event_ids.join(" or "):rule.event_id}`+(rule.channel?` in ${rule.channel}`:""),...c].join("\n")}
+  $("#fly").innerHTML=`<button class="x" id="flyX" aria-label="Close details"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><span class="pill ${esc(m.severity)}">${esc(r.l)}</span><h2>${esc(m.rule_name)}</h2>
+   <dl class="kv"><dt>Technique</dt><dd><a href="${tUrl(m.technique)}" target="_blank" rel="noopener">${esc(m.technique)} ${esc(m.technique_name)}</a></dd><dt>Category</dt><dd>${esc(m.tactic)}</dd><dt>Computer</dt><dd>${esc(m.computer)}</dd>
+   <dt>Event ID</dt><dd>${esc(m.event_id)}</dd><dt>Source</dt><dd>${esc(srcName(m.channel))}</dd><dt>Found</dt><dd>${esc(new Date(m.detected_at*1000).toLocaleString())}</dd><dt>Logged on</dt><dd>${esc(m.event_time)}</dd></dl>
+   <h3>Evidence from the log</h3><div class="ev">${ev}</div>${why?`<h3>Why this rule fired</h3><div class="ev"><code>${esc(why)}</code></div>`:""}`;
+  $("#fly").classList.add("on");$("#scrim").classList.add("on");$("#fly").setAttribute("aria-hidden","false");$("#flyX").focus();
+}
+const closeFly=()=>{$("#fly").classList.remove("on");$("#scrim").classList.remove("on");$("#fly").setAttribute("aria-hidden","true")};
+
+/* ---------- wiring ---------- */
+function toast(t,ms=3200){const e=$("#toast");e.textContent=t;e.classList.add("on");clearTimeout(toast.h);toast.h=setTimeout(()=>e.classList.remove("on"),ms)}
+function go(p){page=p;$$(".page").forEach(s=>s.classList.toggle("on",s.id==="pg-"+p));  const b=$(`nav button[data-page="${p}"]`);$$("nav button").forEach(x=>x.removeAttribute("aria-current"));b.setAttribute("aria-current","page");
+  $("#title").textContent=PAGES[p][0];$("#subtitle").textContent=PAGES[p][1];history.replaceState(null,"","#"+p);scrollTo({top:0})}
+$$("nav button").forEach(b=>b.onclick=()=>go(b.dataset.page));$$("[data-go]").forEach(b=>b.onclick=()=>go(b.dataset.go));$("#userBtn").onclick=()=>go("settings");
+document.addEventListener("click",e=>{const r=e.target.closest(".drow");if(r)openFly(r.dataset.id);if(e.target.closest("#flyX")||e.target.id==="scrim")closeFly()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")closeFly();if(e.key==="Enter"&&e.target.matches(".drow"))openFly(e.target.dataset.id)});
+$("#q").oninput=e=>{filt.q=e.target.value;renderAll()};
+$$(".fchip").forEach(b=>b.onclick=()=>{const k=b.dataset.sev;filt.sev.has(k)?filt.sev.delete(k):filt.sev.add(k);b.setAttribute("aria-pressed",filt.sev.has(k));renderAll()});
+$$("#tabs button").forEach(b=>b.onclick=async()=>{range=b.dataset.r;$$("#tabs button").forEach(x=>x.setAttribute("aria-pressed",x===b));TRD=await api("trend?range="+range);trendChart();renderKpis()});
+
+function setTheme(t){document.documentElement.dataset.theme=t==="night"?"night":"";try{localStorage.setItem("theme",t)}catch(e){}
+  $$("#themeSeg button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.th===t));
+  $("#themeBtn").innerHTML=t==="night"?`<svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4 6.5 6.5 0 0 0 20 14.5z"/></svg>`:`<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.4M12 19.1v2.4M2.5 12h2.4M19.1 12h2.4M5.3 5.3l1.7 1.7M17 17l1.7 1.7M5.3 18.7L7 17M17 7l1.7-1.7"/></svg>`}
+$("#themeBtn").onclick=()=>setTheme(document.documentElement.dataset.theme==="night"?"bloom":"night");
+$$("#themeSeg button").forEach(b=>b.onclick=()=>setTheme(b.dataset.th));
+$("#wMin").onclick=()=>document.body.classList.toggle("compact");
+$("#wMax").onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>{});
+$("#wClose").onclick=()=>toast("This runs in your browser. Close the tab to leave, or press Ctrl+C in the terminal to stop the engine.");
+
+$("#startBtn").onclick=async()=>{ST=await post("control",{action:ST.paused?"resume":"pause"});renderStart();renderKpis();toast(ST.paused?"Analysis paused":"Analysis running")};
+$("#loadBtn").onclick=()=>$("#file").click();
+$("#file").onchange=async e=>{const fs=[...e.target.files];if(!fs.length)return;const fd=new FormData();fs.forEach(f=>fd.append("files",f));toast(`Reading ${fs.length} file${fs.length>1?"s":""}...`,60000);
+  try{const r=await fetch("/api/upload",{method:"POST",body:fd}).then(x=>x.json());
+    if(r.error){toast(r.error);return}
+    const ok=r.results.filter(x=>!x.error),bad=r.results.filter(x=>x.error);
+    toast((ok.length?`Loaded ${ok.map(x=>x.name+" ("+x.events+" events)").join(", ")}. It plays next. `:"")+(bad.length?bad.map(x=>x.name+": "+x.error).join("; "):""),6500);refresh()}
+  catch(err){toast("Upload failed. Is the engine still running?")}e.target.value=""};
+const report=()=>{location.href="/api/report";toast("Report downloaded")};$("#repBtn").onclick=report;$("#repBtn2").onclick=report;
+$("#layerBtn").onclick=async()=>{const l=await api("layer"),a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(l,null,2)],{type:"application/json"}));a.download="navigator_layer.json";a.click();toast("Saved navigator_layer.json. Drag it onto the ATT&CK Navigator website.")};
+$("#resetBtn").onclick=async()=>{if(!confirm("Clear every detection and start counting from zero?"))return;await fetch("/api/reset",{method:"POST"});lastMax=null;await refresh();toast("Detections cleared")};
+
+async function refresh(){
+  try{[ST,S,M,TRD]=await Promise.all([api("status"),api("summary"),api("matches?limit=150"),api("trend?range="+range)]);
+    if(rulesStamp!==ST.rules_reloaded_at||!RULES.length){RULES=await api("rules");rulesStamp=ST.rules_reloaded_at}
+    $("#err").classList.remove("on");render()}
+  catch(e){$("#err").classList.add("on");$("#sysDot").className="dot bad";$("#sysTxt").textContent="Disconnected"}
+}
+(function init(){let t=null;try{t=localStorage.getItem("theme")}catch(e){}setTheme(t==="night"?"night":"bloom");drawBloom();
+  const h=location.hash.slice(1);if(PAGES[h])go(h);refresh();setInterval(refresh,3000);setInterval(tickAna,1000)})();
+</script>
+</body>
+</html>

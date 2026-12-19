@@ -1,7 +1,3 @@
-
-<img width="1672" height="941" alt="EVTX Mapper Cybersecurity Dashboard" src="https://github.com/user-attachments/assets/a4cc9ea0-f0ee-4a08-996c-69f34e739629" />
-
-
 # evtx-attack-mapper
 
 Parses Windows Event Log (`.evtx`) files, matches events against a set of
@@ -14,6 +10,61 @@ producing a heatmap layer you can load straight into
                  (raw XML      (field conditions per rule,        (Navigator-ready
                   -> dicts)      tagged with technique IDs)         heatmap JSON)
 ```
+
+## Live dashboard mode (new)
+
+A background engine feeds events through the rules every few seconds and stores
+the detections in SQLite; a small web API serves them to a dashboard.
+
+```
+recorded attack logs (.evtx)            real Windows event log (optional)
+        |  src/ingest.py (once)                  |
+        v                                        v
+ data/events/*.jsonl  --->  ReplaySource  /  LiveSource   (src/sources.py)
+                                  |   every N seconds: next batch of events
+                                  v
+                    engine.py  --  matcher.py + rules/sample_rules.json (hot-reloaded)
+                                  |
+                                  v
+                    store.py (output/detections.db)  --->  server.py (Flask JSON API)  --->  dashboard
+```
+
+```bash
+pip install -r requirements.txt
+python run.py                      # replay mode, 1 cycle / 10 s, http://127.0.0.1:5000
+python run.py --tick 3 --batch 40  # faster
+python run.py --fresh              # wipe old detections first
+python run.py --source live        # Windows only, run terminal as Administrator (untested)
+```
+
+The dashboard (`static/index.html`) has Dashboard, Mappings, Detections, Reports, Settings and About pages. Quick Actions: **Start/Pause Analysis**, **Load EVTX Files** (your own logs, e.g. exported from Event Viewer) and **Generate Report**.
+
+Edit `rules/sample_rules.json` while it runs: it is re-read automatically each cycle.
+
+### API endpoints (what the dashboard uses)
+
+| Endpoint | Returns |
+|---|---|
+| `/api/status` | mode, cycles run, rules loaded, scenario being replayed + progress |
+| `/api/summary` | totals + counts by technique / tactic / severity / host / rule |
+| `/api/matches?limit=50&since_id=0` | newest detections with event details |
+| `/api/timeline?last=60` | per-cycle events + detections |
+| `/api/trend?range=1h\|24h\|7d\|30d` | events + detections over time, bucketed for the Event Trend chart |
+| `/api/rules` | the loaded rules |
+| `/api/layer` | live ATT&CK Navigator layer of everything detected so far |
+| `GET /api/report` | downloadable HTML detection report |
+| `POST /api/control` | `{"action":"pause"}` or `{"action":"resume"}` |
+| `POST /api/upload` | upload `.evtx` files (multipart field `files`); they play next |
+| `POST /api/reset` | clear detections |
+
+### Where the data comes from
+
+`sample_data/demo_samples/` holds 24 real attack recordings (from
+[EVTX-ATTACK-SAMPLES](https://github.com/sbousseaden/EVTX-ATTACK-SAMPLES)), already converted into
+`data/events/`. To use more: put `.evtx` files (in one folder per tactic) into a directory and run
+`python src/ingest.py --samples <dir> --out data`. Replay then picks them up automatically.
+
+## One-shot mode (original)
 
 ## Why
 
@@ -57,8 +108,10 @@ evtx-attack-mapper/
 │   ├── parser.py             # .evtx -> list of plain dicts
 │   ├── matcher.py            # dicts + rules -> list of matches
 │   └── navigator_export.py   # matches -> ATT&CK Navigator layer JSON
+├── run.py                   # NEW: live engine + web API
+├── src/ (also: engine, sources, store, server, ingest)
 ├── rules/
-│   └── sample_rules.json     # 9 example rules covering common techniques
+│   └── sample_rules.json     # 20 rules with tactic + severity labels
 ├── sample_data/
 │   └── sample_logon_failures.evtx   # real sample log to test against
 └── requirements.txt
@@ -96,6 +149,6 @@ and see what fields are available for a given Event ID).
 
 ## Roadmap ideas
 
-- Swap the hand-rolled matcher for [pySigma](https://github.com/SigmaHQ/pySigma) to run the full public [SigmaHQ](https://github.com/SigmaHQ/sigma) ruleset instead of the 9 sample rules here
+- Swap the hand-rolled matcher for [pySigma](https://github.com/SigmaHQ/pySigma) to run the full public [SigmaHQ](https://github.com/SigmaHQ/sigma) ruleset
 - Add a small Flask/Streamlit dashboard instead of raw JSON output
 - Score coverage against the full ATT&CK matrix using [DeTT&CT](https://github.com/rabobank-cdc/DeTTECT)
